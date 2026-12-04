@@ -1,0 +1,203 @@
+package com.campushub.ui.screens.materials
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.campushub.BuildConfig
+import com.campushub.data.remote.dto.CreateMaterialLinkRequest
+import com.campushub.data.remote.dto.MaterialDto
+import com.campushub.data.repository.AuthRepository
+import com.campushub.data.repository.MaterialRepository
+import com.campushub.ui.components.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+data class MaterialsUiState(
+    val isLoading: Boolean = true,
+    val error: String? = null,
+    val materials: List<MaterialDto> = emptyList(),
+    val userRole: String = "student",
+    val isUploading: Boolean = false
+)
+
+class MaterialsViewModel : ViewModel() {
+    private val repo = MaterialRepository()
+    private val authRepo = AuthRepository()
+
+    private val _uiState = MutableStateFlow(MaterialsUiState())
+    val uiState: StateFlow<MaterialsUiState> = _uiState.asStateFlow()
+
+    fun load(courseId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            val role = authRepo.getUserRole().firstOrNull() ?: "student"
+            _uiState.update { it.copy(userRole = role) }
+            repo.getCourseMaterials(courseId).fold(
+                onSuccess = { resp -> _uiState.update { it.copy(isLoading = false, materials = resp.materials) } },
+                onFailure = { err -> _uiState.update { it.copy(isLoading = false, error = err.message ?: "Failed to load materials") } }
+            )
+        }
+    }
+
+    fun addLink(courseId: Int, title: String, description: String, url: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploading = true) }
+            repo.createMaterialLink(
+                CreateMaterialLinkRequest(
+                    courseId = courseId,
+                    title = title.trim(),
+                    description = description.takeIf { it.isNotBlank() },
+                    fileUrl = url.trim(),
+                    fileType = "pdf"
+                )
+            ).onSuccess {
+                _uiState.update { it.copy(isUploading = false) }
+                load(courseId)
+            }.onFailure { err ->
+                _uiState.update { it.copy(isUploading = false, error = err.message) }
+            }
+        }
+    }
+
+    fun deleteMaterial(courseId: Int, id: Int) {
+        viewModelScope.launch {
+            repo.deleteMaterial(id).onSuccess { load(courseId) }
+        }
+    }
+}
+
+@Composable
+fun MaterialsScreen(
+    courseId: Int,
+    navController: NavController,
+    viewModel: MaterialsViewModel = viewModel()
+) {
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(courseId) {
+        viewModel.load(courseId)
+    }
+
+    Scaffold(
+        topBar = {
+            CampusHubTopBar(
+                title = "Course Materials",
+                onBackClick = { navController.popBackStack() }
+            )
+        },
+        floatingActionButton = {
+            if (state.userRole in listOf("instructor", "admin")) {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Add Material")
+                }
+            }
+        }
+    ) { padding ->
+        when {
+            state.isLoading -> LoadingIndicator(Modifier.padding(padding))
+            state.error != null -> ErrorMessage(state.error!!, onRetry = { viewModel.load(courseId) }, modifier = Modifier.padding(padding))
+            state.materials.isEmpty() -> EmptyState(
+                title = "No materials yet",
+                subtitle = "Course materials uploaded by the instructor will appear here.",
+                icon = Icons.Filled.FolderOpen,
+                modifier = Modifier.padding(padding)
+            )
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.padding(padding),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(state.materials) { mat ->
+                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Filled.Description,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(mat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    if (!mat.description.isNullOrBlank()) {
+                                        Text(mat.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    StatusBadge(text = mat.fileType.uppercase())
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val base = BuildConfig.BASE_URL.removeSuffix("/api/")
+                                        val targetUrl = if (mat.fileUrl.startsWith("http")) mat.fileUrl else "$base${mat.fileUrl}"
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl))
+                                        runCatching { context.startActivity(intent) }
+                                    }
+                                ) {
+                                    Icon(Icons.Filled.Download, contentDescription = "Open/Download")
+                                }
+                                if (state.userRole in listOf("instructor", "admin")) {
+                                    IconButton(onClick = { viewModel.deleteMaterial(courseId, mat.id) }) {
+                                        Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        var title by remember { mutableStateOf("") }
+        var description by remember { mutableStateOf("") }
+        var url by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Add Course Material") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
+                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") })
+                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Resource URL") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (title.isNotBlank() && url.isNotBlank()) {
+                            viewModel.addLink(courseId, title, description, url)
+                            showAddDialog = false
+                        }
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
