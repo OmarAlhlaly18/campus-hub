@@ -5,3 +5,7 @@ node_modules/
 build/
 local.properties
 .idea/
+backend/database/*.db-shm
+backend/database/*.db-wal
+backend/database/*.sqbpro
+android/.idea-old/

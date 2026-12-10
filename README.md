@@ -17,6 +17,7 @@ Campus Hub is a full-stack university services mobile application built with **K
 - **Courses & Materials:** Browse enrolled/assigned courses, view course details, open/download materials, and upload/link new materials (instructors/admins).
 - **Grades:** Students view their own grades and overall average; instructors enter grades for enrolled students in their assigned courses.
 - **Events & RSVP:** Discover upcoming/past university events and RSVP (`Going` / `Not Going`) with duplicate prevention.
+- **Campus AI Assistant (Chatbot):** Integrated AI chatbot (`Campus AI`) accessible from the Home Dashboard that answers student questions about their timetable, courses, grades, announcements, and events in English or Arabic (supports `GEMINI_API_KEY` with automatic local context-aware fallback).
 - **Admin Dashboard:** View system statistics and manage users, courses, and enrollments.
 
 ---

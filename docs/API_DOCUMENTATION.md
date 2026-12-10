@@ -92,3 +92,11 @@ Protected endpoints require header: `Authorization: Bearer <JWT_TOKEN>`
 | `GET` | `/admin/stats` | Yes | `admin` | Get system counts |
 | `GET/POST/PUT/DELETE` | `/admin/users` | Yes | `admin` | Full user CRUD |
 | `GET/POST/PUT/DELETE` | `/admin/courses` | Yes | `admin` | Full course CRUD |
+
+## 8. AI Student Assistant Chatbot
+
+| Method | Endpoint | Auth | Role | Description |
+| --- | --- | --- | --- | --- |
+| `GET` | `/chatbot/history` | Yes | Any | Retrieve persisted chat history for the authenticated user |
+| `POST` | `/chatbot/ask` | Yes | Any | Send a message (`{ message }`) and receive a context-aware AI response |
+| `DELETE` | `/chatbot/history` | Yes | Any | Clear chat history for the authenticated user |

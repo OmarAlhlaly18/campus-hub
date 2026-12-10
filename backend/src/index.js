@@ -19,6 +19,7 @@ const gradeRoutes = require('./routes/grades');
 const eventRoutes = require('./routes/events');
 const adminRoutes = require('./routes/admin');
 const notificationRoutes = require('./routes/notifications');
+const chatbotRoutes = require('./routes/chatbot');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -50,6 +51,7 @@ app.use('/api/grades', gradeRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Health-check endpoint
 app.get('/api/health', (_req, res) => {
