@@ -12,6 +12,7 @@ import com.campushub.ui.screens.admin.*
 import com.campushub.ui.screens.announcements.*
 import com.campushub.ui.screens.exams.ExamsScreen
 import com.campushub.ui.screens.auth.*
+import com.campushub.ui.screens.chatbot.ChatbotScreen
 import com.campushub.ui.screens.courses.*
 import com.campushub.ui.screens.events.*
 import com.campushub.ui.screens.grades.*
@@ -72,6 +73,7 @@ fun NavGraph(
         composable(Screen.GradeEntry.route) { GradeEntryScreen(navController) }
         composable(Screen.Exams.route) { ExamsScreen(navController) }
         composable(Screen.RegisterCourses.route) { RegisterCoursesScreen(navController) }
+        composable(Screen.Chatbot.route) { ChatbotScreen(navController) }
 
         composable(Screen.Events.route) { EventsScreen(navController) }
         composable(

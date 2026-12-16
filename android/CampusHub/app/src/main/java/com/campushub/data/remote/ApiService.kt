@@ -161,6 +161,16 @@ interface ApiService {
 
     @DELETE("admin/courses/{id}")
     suspend fun deleteAdminCourse(@Path("id") id: Int): ApiResponse<Unit>
+    // Chatbot (Campus AI)
+    @GET("chatbot/history")
+    suspend fun getChatHistory(): ApiResponse<ChatHistoryResponse>
+
+    @POST("chatbot/ask")
+    suspend fun askChatbot(@Body request: AskChatbotRequest): ApiResponse<AskChatbotResponse>
+
+    @DELETE("chatbot/history")
+    suspend fun clearChatHistory(): ApiResponse<Unit>
+
     // Exams
     @GET("exams")
     suspend fun getExams(@QueryMap filters: Map<String, String> = emptyMap()): ApiResponse<ExamsResponse>

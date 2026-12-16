@@ -20,7 +20,7 @@ Campus Hub is a full-stack university services mobile application built with **K
 - **Exams:** Students see the exam schedule for their enrolled courses; instructors see the exams of the courses they teach; admins see everything. Exam records carry a type (midterm/final), date, start and end time, and hall.
 - **Grades:** Students view their own grades and overall average. Instructors enter grades for enrolled students in their assigned courses, and can edit a grade they own. Deleting a grade is restricted to admins.
 - **Events & RSVP:** Discover upcoming/past university events and RSVP (`Going` / `Not Going`) with duplicate prevention. The RSVP list is visible only to the event organizer and admins.
-- **Campus AI Assistant (Chatbot):** A backend assistant (`POST /api/chatbot/ask`) that answers questions about a student's timetable, courses, grades, announcements, and events, using Gemini when `GEMINI_API_KEY` is set and a local context-aware fallback otherwise. **Backend only** – there is no Android screen for it yet.
+- **Campus AI Assistant (Chatbot):** A chat screen inside the app (reachable from the Home dashboard) backed by `POST /api/chatbot/ask`, which answers questions about the student's timetable, courses, grades, exam schedule, announcements, and events. It uses Gemini when `GEMINI_API_KEY` is set in `.env` and otherwise falls back to a local rule-based assistant that reads the same data from the database. Chat history is stored per user and can be cleared from the screen.
 - **Admin Dashboard:** View system statistics and manage users, courses, and enrollments.
 
 ---

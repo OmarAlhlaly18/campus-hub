@@ -26,6 +26,7 @@ function getUserUniversityContext(user) {
   let courses = [];
   let timetable = [];
   let grades = [];
+  let exams = [];
 
   if (user.role === 'student') {
     courses = db.prepare(`
@@ -55,11 +56,34 @@ function getUserUniversityContext(user) {
       WHERE g.student_id = ?
       ORDER BY g.created_at DESC
     `).all(user.id);
+
+    try {
+      exams = db.prepare(`
+        SELECT e.title, e.exam_date, e.start_time, e.end_time, e.room, e.exam_type,
+               c.code AS course_code, c.name AS course_name
+        FROM exams e
+        JOIN courses c ON e.course_id = c.id
+        JOIN enrollments en ON en.course_id = c.id
+        WHERE en.student_id = ? AND en.status = 'active'
+        ORDER BY e.exam_date ASC, e.start_time ASC
+      `).all(user.id);
+    } catch (_) { exams = []; }
   } else if (user.role === 'instructor') {
     courses = db.prepare(`
       SELECT c.code, c.name, c.credit_hours
       FROM courses c WHERE c.instructor_id = ? ORDER BY c.code ASC
     `).all(user.id);
+
+    try {
+      exams = db.prepare(`
+        SELECT e.title, e.exam_date, e.start_time, e.end_time, e.room, e.exam_type,
+               c.code AS course_code, c.name AS course_name
+        FROM exams e
+        JOIN courses c ON e.course_id = c.id
+        WHERE c.instructor_id = ?
+        ORDER BY e.exam_date ASC, e.start_time ASC
+      `).all(user.id);
+    } catch (_) { exams = []; }
 
     timetable = db.prepare(`
       SELECT ts.day_of_week, ts.start_time, ts.end_time, ts.room, ts.slot_type,
@@ -87,7 +111,7 @@ function getUserUniversityContext(user) {
     LIMIT 5
   `).all();
 
-  return { courses, timetable, grades, announcements, events };
+  return { courses, timetable, grades, exams, announcements, events };
 }
 
 function callGeminiApi(apiKey, systemPrompt, userPrompt) {
@@ -163,6 +187,22 @@ function buildLocalAssistantReply(user, question, ctx) {
       : `Your current overall average is ${avg.toFixed(1)}%:\n${lines.join('\n')}`;
   }
 
+  if (q.includes('exam') || q.includes('midterm') || q.includes('final') || q.includes('امتحان')) {
+    if (ctx.exams.length === 0) {
+      return isArabic
+        ? 'لا توجد امتحانات معلنة لك حالياً.'
+        : 'No exams are published for you yet.';
+    }
+    const lines = ctx.exams.slice(0, 8).map((e) => {
+      const time = e.end_time ? `${e.start_time}–${e.end_time}` : e.start_time;
+      const room = e.room ? `, ${e.room}` : '';
+      return `• ${e.course_code}: ${e.exam_date} ${time}${room} (${e.exam_type})`;
+    });
+    return isArabic
+      ? `جدول امتحاناتك:\n${lines.join('\n')}`
+      : `Your exam schedule:\n${lines.join('\n')}`;
+  }
+
   if (q.includes('timetable') || q.includes('schedule') || q.includes('class') || q.includes('lecture') || q.includes('جدول') || q.includes('محاضر') || q.includes('مواعيد')) {
     if (ctx.timetable.length === 0) {
       return isArabic
@@ -217,8 +257,8 @@ function buildLocalAssistantReply(user, question, ctx) {
   }
 
   return isArabic
-    ? `أهلاً بك يا ${user.full_name}! أنا مساعد Campus Hub الذكي.\nيمكنني مساعدتك في:\n• عرض جدول المحاضرات والمواعيد\n• مراجعة المواد الدراسية المسجلة\n• متابعة درجاتك ومتوسطك\n• أحدث الإعلانات والفعاليات الجامعية\n\nجرب أن تسألني: "ما هي درجاتي؟" أو "ما هو جدولي؟"`
-    : `Hello ${user.full_name}! I'm your Campus Hub AI Assistant.\nI can help you with:\n• Your weekly class timetable\n• Enrolled courses & instructors\n• Your grades & overall average\n• Latest announcements & upcoming events\n\nTry asking: "What are my classes?", "Show my grades", or "Any upcoming events?"`;
+    ? `أهلاً بك يا ${user.full_name}! أنا مساعد Campus Hub الذكي.\nيمكنني مساعدتك في:\n• عرض جدول المحاضرات والمواعيد\n• مراجعة المواد الدراسية المسجلة\n• متابعة درجاتك ومتوسطك\n• مواعيد الامتحانات\n• أحدث الإعلانات والفعاليات الجامعية\n\nجرب أن تسألني: "ما هي درجاتي؟" أو "ما هو جدولي؟"`
+    : `Hello ${user.full_name}! I'm your Campus Hub AI Assistant.\nI can help you with:\n• Your weekly class timetable\n• Enrolled courses & instructors\n• Your grades & overall average\n• Your exam schedule\n• Latest announcements & upcoming events\n\nTry asking: "What are my classes?", "Show my grades", or "Any upcoming events?"`;
 }
 
 // GET /api/chatbot/history

@@ -22,6 +22,7 @@ sealed class Screen(val route: String) {
     data object Grades : Screen("grades")
     data object GradeEntry : Screen("grade_entry")
     data object Exams : Screen("exams")
+    data object Chatbot : Screen("chatbot")
     data object Events : Screen("events")
     data object EventDetail : Screen("event/{id}") {
         fun createRoute(id: Int) = "event/$id"
