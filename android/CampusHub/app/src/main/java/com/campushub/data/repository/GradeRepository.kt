@@ -18,4 +18,10 @@ class GradeRepository(
 
     suspend fun updateGrade(id: Int, request: CreateGradeRequest): Result<GradeDto> =
         safeApiCall { api.updateGrade(id, request) }
+    suspend fun updateGradeFields(id: Int, request: UpdateGradeRequest): Result<GradeDto> =
+        safeApiCall { api.updateGradeFields(id, request) }
+
+    suspend fun deleteGrade(id: Int): Result<Unit> =
+        safeUnitApiCall { api.deleteGrade(id) }
+
 }

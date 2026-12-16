@@ -89,6 +89,11 @@ interface ApiService {
 
     @PUT("grades/{id}")
     suspend fun updateGrade(@Path("id") id: Int, @Body request: CreateGradeRequest): ApiResponse<GradeDto>
+    @PUT("grades/{id}")
+    suspend fun updateGradeFields(@Path("id") id: Int, @Body request: UpdateGradeRequest): ApiResponse<GradeDto>
+
+    @DELETE("grades/{id}")
+    suspend fun deleteGrade(@Path("id") id: Int): ApiResponse<Unit>
 
     // Events
     @GET("events")

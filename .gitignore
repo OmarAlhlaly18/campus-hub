@@ -9,3 +9,4 @@ backend/database/*.db-shm
 backend/database/*.db-wal
 backend/database/*.sqbpro
 android/.idea-old/
+backend/uploads/

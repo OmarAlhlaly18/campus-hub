@@ -416,3 +416,9 @@ data class EnrollSelfRequest(
     @SerialName("course_id") val courseId: Int,
     @SerialName("section_id") val sectionId: Int? = null
 )
+@Serializable
+data class UpdateGradeRequest(
+    @SerialName("assessment_name") val assessmentName: String,
+    val grade: Double,
+    @SerialName("max_grade") val maxGrade: Double
+)

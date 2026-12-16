@@ -4,15 +4,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.campushub.data.remote.dto.GradeDto
 import com.campushub.ui.components.*
 import com.campushub.ui.navigation.Screen
 
@@ -24,6 +28,7 @@ fun CourseDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    var editingGrade by remember { mutableStateOf<GradeDto?>(null) }
 
     LaunchedEffect(courseId) {
         viewModel.load(courseId)
@@ -129,21 +134,42 @@ fun CourseDetailScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(14.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Column {
+                                                Column(modifier = Modifier.weight(1f)) {
                                                     Text(g.assessmentName, style = MaterialTheme.typography.titleMedium)
                                                     g.studentName?.let {
                                                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     }
+                                                    Text(
+                                                        text = "\u2066${g.grade} / ${g.maxGrade}\u2069",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
                                                 }
-                                                Text(
-                                                    "${g.grade} / ${g.maxGrade}",
-                                                    style = MaterialTheme.typography.titleLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
+                                                if (state.userRole in listOf("instructor", "admin")) {
+                                                    IconButton(onClick = { editingGrade = g }) {
+                                                        Icon(Icons.Filled.Edit, contentDescription = "Edit grade")
+                                                    }
+                                                }
+                                                if (state.userRole == "admin") {
+                                                    IconButton(onClick = { viewModel.deleteGrade(g.id, courseId) }) {
+                                                        Icon(Icons.Filled.Delete, contentDescription = "Delete grade", tint = MaterialTheme.colorScheme.error)
+                                                    }
+                                                }
                                             }
+                                        }
+                                        if (editingGrade?.id == g.id) {
+                                            EditGradeDialog(
+                                                grade = g,
+                                                onDismiss = { editingGrade = null },
+                                                onSave = { name, grade, max ->
+                                                    viewModel.updateGrade(g.id, courseId, name, grade, max)
+                                                    editingGrade = null
+                                                }
+                                            )
                                         }
                                     }
                                 }
@@ -172,4 +198,58 @@ fun CourseDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun EditGradeDialog(
+    grade: GradeDto,
+    onDismiss: () -> Unit,
+    onSave: (String, Double, Double) -> Unit
+) {
+    var name by remember { mutableStateOf(grade.assessmentName) }
+    var gradeText by remember { mutableStateOf(grade.grade.toString()) }
+    var maxText by remember { mutableStateOf(grade.maxGrade.toString()) }
+
+    val parsedGrade = gradeText.toDoubleOrNull()
+    val parsedMax = maxText.toDoubleOrNull()
+    val valid = name.isNotBlank() && parsedGrade != null && parsedMax != null &&
+        parsedMax > 0 && parsedGrade >= 0 && parsedGrade <= parsedMax
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Grade") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Assessment") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = gradeText,
+                        onValueChange = { gradeText = it },
+                        label = { Text("Grade") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = maxText,
+                        onValueChange = { maxText = it },
+                        label = { Text("Max Grade") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valid,
+                onClick = { if (parsedGrade != null && parsedMax != null) onSave(name, parsedGrade, parsedMax) }
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }

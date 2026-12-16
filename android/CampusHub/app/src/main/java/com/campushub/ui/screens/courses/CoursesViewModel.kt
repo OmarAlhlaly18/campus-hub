@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.campushub.data.remote.dto.*
 import com.campushub.data.repository.AuthRepository
 import com.campushub.data.repository.CourseRepository
+import com.campushub.data.repository.GradeRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -94,6 +95,24 @@ class CourseDetailViewModel : ViewModel() {
                     _uiState.update { it.copy(isLoading = false, error = err.message ?: "Failed to load course") }
                 }
             )
+        }
+    }
+
+    fun updateGrade(gradeId: Int, courseId: Int, assessmentName: String, grade: Double, maxGrade: Double) {
+        viewModelScope.launch {
+            GradeRepository().updateGradeFields(
+                gradeId,
+                UpdateGradeRequest(assessmentName, grade, maxGrade)
+            ).onSuccess { load(courseId) }
+                .onFailure { err -> _uiState.update { it.copy(error = err.message) } }
+        }
+    }
+
+    fun deleteGrade(gradeId: Int, courseId: Int) {
+        viewModelScope.launch {
+            GradeRepository().deleteGrade(gradeId)
+                .onSuccess { load(courseId) }
+                .onFailure { err -> _uiState.update { it.copy(error = err.message) } }
         }
     }
 }
