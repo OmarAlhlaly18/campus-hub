@@ -34,6 +34,11 @@ data class UpdateProfileRequest(
     val phone: String? = null,
     @SerialName("student_id") val studentId: String? = null
 )
+@Serializable
+data class ChangePasswordRequest(
+    @SerialName("current_password") val currentPassword: String,
+    @SerialName("new_password") val newPassword: String
+)
 
 @Serializable
 data class AuthResponse(

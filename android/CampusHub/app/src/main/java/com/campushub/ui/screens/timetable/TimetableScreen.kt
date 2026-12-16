@@ -22,6 +22,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private val DAYS = listOf(
+    0 to "Sun",
     1 to "Mon",
     2 to "Tue",
     3 to "Wed",
@@ -36,12 +37,14 @@ fun TimetableScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    val baseMonday = LocalDate.now().plusWeeks(state.weekOffset.toLong())
+    val today = LocalDate.now()
+    val todayIndex = today.dayOfWeek.value % 7 // Sunday(7) -> 0 ... Saturday(6) -> 6
+    val weekStart = today.minusDays(todayIndex.toLong()).plusWeeks(state.weekOffset.toLong())
     val fmt = DateTimeFormatter.ofPattern("MMM d")
     val weekLabel = if (state.weekOffset == 0) {
-        "Current Week (${baseMonday.format(fmt)})"
+        "This week (${weekStart.format(fmt)} - ${weekStart.plusDays(6).format(fmt)})"
     } else {
-        "Week of ${baseMonday.format(fmt)}"
+        "${weekStart.format(fmt)} - ${weekStart.plusDays(6).format(fmt)}"
     }
 
     Scaffold(
@@ -88,10 +91,11 @@ fun TimetableScreen(
                 edgePadding = 12.dp
             ) {
                 DAYS.forEach { (dayNum, label) ->
+                    val dayDate = weekStart.plusDays(dayNum.toLong())
                     Tab(
                         selected = state.selectedDay == dayNum,
                         onClick = { viewModel.selectDay(dayNum) },
-                        text = { Text(label) }
+                        text = { Text("$label ${dayDate.dayOfMonth}") }
                     )
                 }
             }

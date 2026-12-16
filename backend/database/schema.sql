@@ -317,3 +317,18 @@ CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires_at ON refresh_tokens(expir
 -- chat_messages
 CREATE INDEX IF NOT EXISTS idx_chat_messages_user_id     ON chat_messages(user_id);
 CREATE INDEX IF NOT EXISTS idx_chat_messages_created_at  ON chat_messages(created_at);
+
+CREATE TABLE IF NOT EXISTS exams (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id  INTEGER NOT NULL,
+    title      TEXT NOT NULL,
+    exam_date  TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time   TEXT,
+    room       TEXT,
+    exam_type  TEXT NOT NULL DEFAULT 'final',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_exams_course ON exams(course_id);

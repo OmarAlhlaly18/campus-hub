@@ -19,6 +19,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campushub.ui.components.*
 import com.campushub.ui.navigation.Screen
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 @Composable
 fun ProfileScreen(
@@ -27,6 +30,16 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    LaunchedEffect(state.passwordChanged) {
+        if (state.passwordChanged) {
+            showPasswordDialog = false
+            Toast.makeText(context, "Password changed successfully", Toast.LENGTH_SHORT).show()
+            viewModel.clearPasswordState()
+        }
+    }
 
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) {
@@ -90,6 +103,16 @@ fun ProfileScreen(
                         Text("Edit Profile")
                     }
 
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { showPasswordDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Lock, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Change Password")
+                    }
+
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         "Appearance",
@@ -137,6 +160,60 @@ fun ProfileScreen(
                 viewModel.logout()
             },
             onDismiss = { showLogoutDialog = false }
+        )
+    }
+    if (showPasswordDialog) {
+        var current by remember { mutableStateOf("") }
+        var newPass by remember { mutableStateOf("") }
+        var confirm by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = {
+                if (!state.isChangingPassword) {
+                    showPasswordDialog = false
+                    viewModel.clearPasswordState()
+                }
+            },
+            title = { Text("Change Password") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = current,
+                        onValueChange = { current = it },
+                        label = { Text("Current password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    OutlinedTextField(
+                        value = newPass,
+                        onValueChange = { newPass = it },
+                        label = { Text("New password (min 6)") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    OutlinedTextField(
+                        value = confirm,
+                        onValueChange = { confirm = it },
+                        label = { Text("Confirm new password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    state.passwordError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !state.isChangingPassword,
+                    onClick = { viewModel.changePassword(current, newPass, confirm) }
+                ) { Text(if (state.isChangingPassword) "Saving..." else "Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showPasswordDialog = false
+                    viewModel.clearPasswordState()
+                }) { Text("Cancel") }
+            }
         )
     }
 }

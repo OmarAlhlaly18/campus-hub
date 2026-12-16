@@ -19,6 +19,8 @@ interface ApiService {
 
     @PUT("users/me")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): ApiResponse<UserDto>
+    @PUT("users/me/password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): ApiResponse<Unit>
 
     // Announcements
     @GET("announcements")

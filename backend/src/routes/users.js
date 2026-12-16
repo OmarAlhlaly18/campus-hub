@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
+const bcrypt = require('bcryptjs');
 const { db } = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const { authorizeRoles } = require('../middleware/roleAuth');
@@ -82,6 +83,47 @@ router.put(
   }
 );
 
+// PUT /api/users/me/password
+router.put(
+  '/me/password',
+  authenticateToken,
+  [
+    body('current_password').notEmpty().withMessage('Current password is required'),
+    body('new_password').isLength({ min: 6 }).withMessage('New password must be at least 6 characters'),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ success: false, message: errors.array()[0].msg });
+      }
+
+      const { current_password, new_password } = req.body;
+
+      const current = db.prepare('SELECT id, password_hash FROM users WHERE id = ?').get(req.user.id);
+      if (!current) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      const isMatch = await bcrypt.compare(current_password, current.password_hash);
+      if (!isMatch) {
+        return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+      }
+
+      const newHash = await bcrypt.hash(new_password, 10);
+      db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?")
+        .run(newHash, req.user.id);
+
+      // A password change must not leave old sessions renewable.
+      db.prepare('DELETE FROM refresh_tokens WHERE user_id = ?').run(req.user.id);
+
+      return res.json({ success: true, message: 'Password changed successfully' });
+    } catch (err) {
+      console.error('Error changing password:', err);
+      return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+  }
+);
 // GET /api/users (admin only)
 router.get('/', authenticateToken, authorizeRoles('admin'), (req, res) => {
   try {

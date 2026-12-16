@@ -12,7 +12,10 @@ data class ProfileUiState(
     val error: String? = null,
     val user: UserDto? = null,
     val themePreference: String = "system",
-    val isLoggedOut: Boolean = false
+    val isLoggedOut: Boolean = false,
+    val isChangingPassword: Boolean = false,
+    val passwordError: String? = null,
+    val passwordChanged: Boolean = false
 )
 
 class ProfileViewModel : ViewModel() {
@@ -43,6 +46,31 @@ class ProfileViewModel : ViewModel() {
     fun setTheme(theme: String) {
         viewModelScope.launch {
             authRepo.setThemePreference(theme)
+        }
+    }
+    fun clearPasswordState() {
+        _uiState.update { it.copy(isChangingPassword = false, passwordError = null, passwordChanged = false) }
+    }
+
+    fun changePassword(current: String, newPassword: String, confirm: String) {
+        if (current.isBlank()) {
+            _uiState.update { it.copy(passwordError = "Enter your current password") }
+            return
+        }
+        if (newPassword.length < 6) {
+            _uiState.update { it.copy(passwordError = "New password must be at least 6 characters") }
+            return
+        }
+        if (newPassword != confirm) {
+            _uiState.update { it.copy(passwordError = "New passwords do not match") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChangingPassword = true, passwordError = null) }
+            authRepo.changePassword(current, newPassword).fold(
+                onSuccess = { _uiState.update { it.copy(isChangingPassword = false, passwordChanged = true) } },
+                onFailure = { err -> _uiState.update { it.copy(isChangingPassword = false, passwordError = err.message ?: "Could not change password") } }
+            )
         }
     }
 

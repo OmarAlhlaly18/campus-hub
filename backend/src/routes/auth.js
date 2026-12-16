@@ -25,6 +25,14 @@ router.post(
       if (!errors.isEmpty()) {
         return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
       }
+      // Only university accounts may register.
+      const signupEmail = String(req.body.email || '').trim().toLowerCase();
+      if (!signupEmail.endsWith('@campus.edu.eg')) {
+        return res.status(400).json({
+          success: false,
+          message: 'Registration requires a university email ending in @campus.edu.eg'
+        });
+      }
 
       const { full_name, email, password, role = 'student', student_id, phone } = req.body;
 

@@ -43,6 +43,8 @@ class AuthRepository(
         result.onSuccess { prefs.updateUserInfo(it) }
         return result
     }
+    suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+        safeUnitApiCall { api.changePassword(ChangePasswordRequest(currentPassword, newPassword)) }
 
     suspend fun saveSession(token: String, user: UserDto) = prefs.saveSession(token, user)
     suspend fun clearSession() = prefs.clearSession()

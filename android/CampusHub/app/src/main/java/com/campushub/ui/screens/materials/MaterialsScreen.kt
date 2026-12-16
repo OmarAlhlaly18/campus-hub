@@ -27,6 +27,28 @@ import com.campushub.ui.components.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+import android.content.Context
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.campushub.CampusHubApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// Same types the backend allow-list accepts, so the picker cannot hand us a file the server rejects.
+private val PICK_MIME_TYPES = arrayOf(
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/plain",
+    "application/zip",
+    "image/*"
+)
 data class MaterialsUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
@@ -63,7 +85,8 @@ class MaterialsViewModel : ViewModel() {
                     title = title.trim(),
                     description = description.takeIf { it.isNotBlank() },
                     fileUrl = url.trim(),
-                    fileType = "pdf"
+                    fileType = url.trim().substringAfterLast('.', "").lowercase()
+                        .takeIf { it in setOf("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "zip") } ?: "other"
                 )
             ).onSuccess {
                 _uiState.update { it.copy(isUploading = false) }
@@ -71,6 +94,37 @@ class MaterialsViewModel : ViewModel() {
             }.onFailure { err ->
                 _uiState.update { it.copy(isUploading = false, error = err.message) }
             }
+        }
+    }
+    fun uploadFile(courseId: Int, uri: Uri, title: String, description: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploading = true, error = null) }
+            val app = CampusHubApp.instance
+            // The picker gives a content:// Uri, not a File: copy it into the app cache first.
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val temp = File(app.cacheDir, queryDisplayName(app, uri))
+                    val input = app.contentResolver.openInputStream(uri) ?: error("Cannot open the selected file")
+                    input.use { source ->
+                        temp.outputStream().use { target -> source.copyTo(target) }
+                    }
+                    temp
+                }.getOrNull()
+            }
+            if (file == null) {
+                _uiState.update { it.copy(isUploading = false, error = "Could not read the selected file") }
+                return@launch
+            }
+            repo.uploadMaterial(file, courseId, title.trim(), description.takeIf { it.isNotBlank() })
+                .onSuccess {
+                    file.delete()
+                    _uiState.update { it.copy(isUploading = false) }
+                    load(courseId)
+                }
+                .onFailure { err ->
+                    file.delete()
+                    _uiState.update { it.copy(isUploading = false, error = err.message ?: "Upload failed") }
+                }
         }
     }
 
@@ -111,7 +165,7 @@ fun MaterialsScreen(
         }
     ) { padding ->
         when {
-            state.isLoading -> LoadingIndicator(Modifier.padding(padding))
+            state.isLoading || state.isUploading -> LoadingIndicator(Modifier.padding(padding))
             state.error != null -> ErrorMessage(state.error!!, onRetry = { viewModel.load(courseId) }, modifier = Modifier.padding(padding))
             state.materials.isEmpty() -> EmptyState(
                 title = "No materials yet",
@@ -175,6 +229,16 @@ fun MaterialsScreen(
         var title by remember { mutableStateOf("") }
         var description by remember { mutableStateOf("") }
         var url by remember { mutableStateOf("") }
+        var pickedUri by remember { mutableStateOf<Uri?>(null) }
+        var pickedName by remember { mutableStateOf<String?>(null) }
+
+        val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                pickedUri = uri
+                pickedName = queryDisplayName(context, uri)
+            }
+        }
+
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text("Add Course Material") },
@@ -182,16 +246,33 @@ fun MaterialsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
                     OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") })
+                    OutlinedButton(
+                        onClick = { pickFile.launch(PICK_MIME_TYPES) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.UploadFile, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(pickedName ?: "Choose file from device", maxLines = 1)
+                    }
+                    Text(
+                        "A picked file is uploaded to the server (max 10 MB). A link is saved as a resource URL instead.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Resource URL") }, singleLine = true)
                 }
             },
             confirmButton = {
                 Button(
+                    enabled = title.isNotBlank() && (pickedUri != null || url.isNotBlank()),
                     onClick = {
-                        if (title.isNotBlank() && url.isNotBlank()) {
+                        val fileUri = pickedUri
+                        if (fileUri != null) {
+                            viewModel.uploadFile(courseId, fileUri, title, description)
+                        } else {
                             viewModel.addLink(courseId, title, description, url)
-                            showAddDialog = false
                         }
+                        showAddDialog = false
                     }
                 ) { Text("Save") }
             },
@@ -200,4 +281,13 @@ fun MaterialsScreen(
             }
         )
     }
+}
+// Reads the real file name (with its extension) from the content:// Uri the picker returned.
+private fun queryDisplayName(context: Context, uri: Uri): String {
+    var name = uri.lastPathSegment ?: "upload"
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) name = cursor.getString(index)
+    }
+    return name.substringAfterLast('/')
 }

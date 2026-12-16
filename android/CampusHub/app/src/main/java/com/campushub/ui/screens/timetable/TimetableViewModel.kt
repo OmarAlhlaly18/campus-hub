@@ -6,12 +6,12 @@ import com.campushub.data.remote.dto.TimetableSlotDto
 import com.campushub.data.repository.TimetableRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-
+import java.time.LocalDate
 data class TimetableUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
     val slots: List<TimetableSlotDto> = emptyList(),
-    val selectedDay: Int = 1, // 1 = Monday ... 5 = Friday
+    val selectedDay: Int = LocalDate.now().dayOfWeek.value % 7, // 0 = Sunday ... 6 = Saturday, opens on today
     val weekOffset: Int = 0,
     val isOffline: Boolean = false
 )
@@ -32,7 +32,6 @@ class TimetableViewModel : ViewModel() {
 
     fun changeWeek(delta: Int) {
         _uiState.update { it.copy(weekOffset = it.weekOffset + delta) }
-        loadTimetable()
     }
 
     fun loadTimetable() {
