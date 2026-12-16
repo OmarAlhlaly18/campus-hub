@@ -100,6 +100,8 @@ fun AdminUsersScreen(
         var password by remember { mutableStateOf("") }
         var role by remember { mutableStateOf("student") }
         var studentId by remember { mutableStateOf("") }
+        val emailDomain = "@campus.edu.eg"
+        val finalEmail = if (role == "student") studentId.trim() + emailDomain else email.trim()
 
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
@@ -107,7 +109,9 @@ fun AdminUsersScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true)
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
+                    if (role != "student") {
+                        OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
+                    }
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("student", "instructor", "admin").forEach { r ->
@@ -116,14 +120,19 @@ fun AdminUsersScreen(
                     }
                     if (role == "student") {
                         OutlinedTextField(value = studentId, onValueChange = { studentId = it }, label = { Text("Student ID") }, singleLine = true)
+                        Text(
+                            text = "Email: " + (if (studentId.isBlank()) "..." + emailDomain else finalEmail),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        if (name.isNotBlank() && email.isNotBlank() && password.length >= 6) {
-                            viewModel.createUser(name, email, password, role, studentId)
+                        if (name.isNotBlank() && finalEmail.isNotBlank() && password.length >= 6) {
+                            viewModel.createUser(name, finalEmail, password, role, studentId)
                             showAddDialog = false
                         }
                     }

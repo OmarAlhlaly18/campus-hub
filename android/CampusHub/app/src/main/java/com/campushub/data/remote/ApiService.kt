@@ -156,4 +156,16 @@ interface ApiService {
 
     @DELETE("admin/courses/{id}")
     suspend fun deleteAdminCourse(@Path("id") id: Int): ApiResponse<Unit>
+    // Exams
+    @GET("exams")
+    suspend fun getExams(@QueryMap filters: Map<String, String> = emptyMap()): ApiResponse<ExamsResponse>
+
+    @POST("exams")
+    suspend fun createExam(@Body request: CreateExamRequest): ApiResponse<ExamDto>
+    // Course registration
+    @GET("enrollments/available")
+    suspend fun getAvailableCourses(): ApiResponse<AvailableCoursesResponse>
+
+    @POST("enrollments/self")
+    suspend fun enrollSelf(@Body request: EnrollSelfRequest): ApiResponse<EnrollmentDto>
 }

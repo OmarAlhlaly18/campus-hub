@@ -50,6 +50,7 @@ private val PICK_MIME_TYPES = arrayOf(
     "image/*"
 )
 data class MaterialsUiState(
+    val token: String? = null,
     val isLoading: Boolean = true,
     val error: String? = null,
     val materials: List<MaterialDto> = emptyList(),
@@ -68,7 +69,8 @@ class MaterialsViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             val role = authRepo.getUserRole().firstOrNull() ?: "student"
-            _uiState.update { it.copy(userRole = role) }
+            val token = authRepo.getToken().firstOrNull()
+            _uiState.update { it.copy(userRole = role, token = token) }
             repo.getCourseMaterials(courseId).fold(
                 onSuccess = { resp -> _uiState.update { it.copy(isLoading = false, materials = resp.materials) } },
                 onFailure = { err -> _uiState.update { it.copy(isLoading = false, error = err.message ?: "Failed to load materials") } }
@@ -204,8 +206,9 @@ fun MaterialsScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        val base = BuildConfig.BASE_URL.removeSuffix("/api/")
-                                        val targetUrl = if (mat.fileUrl.startsWith("http")) mat.fileUrl else "$base${mat.fileUrl}"
+                                        val root = BuildConfig.BASE_URL.removeSuffix("/api/")
+                                        val targetUrl = if (mat.fileUrl.startsWith("http")) mat.fileUrl
+                                        else "$root/api/materials/download/${mat.id}?token=${state.token.orEmpty()}"
                                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl))
                                         runCatching { context.startActivity(intent) }
                                     }

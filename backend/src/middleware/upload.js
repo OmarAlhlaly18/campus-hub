@@ -60,7 +60,7 @@ const storage = multer.diskStorage({
 function fileFilter(_req, file, cb) {
   const ext = path.extname(file.originalname).toLowerCase();
 
-  if (ALLOWED_TYPES.has(file.mimetype) || ALLOWED_EXTENSIONS.has(ext)) {
+  if (ALLOWED_TYPES.has(file.mimetype) && ALLOWED_EXTENSIONS.has(ext)) {
     cb(null, true);
   } else {
     cb(new Error(`File type not allowed: ${ext} (${file.mimetype})`), false);

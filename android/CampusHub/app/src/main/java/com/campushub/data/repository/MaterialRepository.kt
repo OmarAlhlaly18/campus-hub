@@ -21,7 +21,7 @@ class MaterialRepository(
         title: String,
         description: String?
     ): Result<MaterialDto> {
-        val reqFile = file.asRequestBody("application/octet-stream".toMediaTypeOrNull())
+        val reqFile = file.asRequestBody(mimeTypeFor(file.name).toMediaTypeOrNull())
         val part = MultipartBody.Part.createFormData("file", file.name, reqFile)
         val courseIdBody = courseId.toString().toRequestBody("text/plain".toMediaTypeOrNull())
         val titleBody = title.toRequestBody("text/plain".toMediaTypeOrNull())
@@ -34,4 +34,18 @@ class MaterialRepository(
 
     suspend fun deleteMaterial(id: Int): Result<Unit> =
         safeUnitApiCall { api.deleteMaterial(id) }
+}
+private fun mimeTypeFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+    "pdf" -> "application/pdf"
+    "doc" -> "application/msword"
+    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    "ppt" -> "application/vnd.ms-powerpoint"
+    "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    "xls" -> "application/vnd.ms-excel"
+    "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    "txt" -> "text/plain"
+    "zip" -> "application/zip"
+    "jpg", "jpeg" -> "image/jpeg"
+    "png" -> "image/png"
+    else -> "application/octet-stream"
 }

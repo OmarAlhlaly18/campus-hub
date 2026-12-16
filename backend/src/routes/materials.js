@@ -30,10 +30,25 @@ router.get('/', authenticateToken, (req, res) => {
       LEFT JOIN users u ON m.uploaded_by = u.id
     `;
     const params = [];
+    const conditions = [];
+
     if (courseId) {
-      query += ' WHERE m.course_id = ?';
+      conditions.push('m.course_id = ?');
       params.push(courseId);
     }
+
+    if (req.user.role === 'student') {
+      conditions.push(`m.course_id IN (
+        SELECT course_id FROM enrollments
+        WHERE student_id = ? AND status = 'active'
+      )`);
+      params.push(req.user.id);
+    }
+
+    if (conditions.length) {
+      query += ' WHERE ' + conditions.join(' AND ');
+    }
+
     query += ' ORDER BY m.created_at DESC';
 
     const materials = db.prepare(query).all(...params);
@@ -168,8 +183,13 @@ router.delete('/:id', authenticateToken, authorizeRoles('instructor', 'admin'), 
       return res.status(404).json({ success: false, message: 'Material not found' });
     }
 
-    if (req.user.role === 'instructor' && existing.uploaded_by !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'You can only delete your own materials' });
+    if (req.user.role === 'instructor') {
+      const ownsCourse = db.prepare(
+        'SELECT id FROM courses WHERE id = ? AND instructor_id = ?'
+      ).get(existing.course_id, req.user.id);
+      if (!ownsCourse) {
+        return res.status(403).json({ success: false, message: 'You can only delete materials for your own courses' });
+      }
     }
 
     if (existing.file_url && existing.file_url.startsWith('/uploads/')) {
@@ -188,7 +208,14 @@ router.delete('/:id', authenticateToken, authorizeRoles('instructor', 'admin'), 
 });
 
 // GET /api/materials/download/:id
-router.get('/download/:id', authenticateToken, (req, res) => {
+router.get('/download/:id', (req, _res, next) => {
+  // A browser opening a link cannot send an Authorization header, so the app
+  // passes the same JWT as ?token=. authenticateToken still verifies it.
+  if (req.query.token && !req.headers.authorization) {
+    req.headers.authorization = 'Bearer ' + req.query.token;
+  }
+  next();
+}, authenticateToken, (req, res) => {
   try {
     const material = db.prepare('SELECT * FROM materials WHERE id = ?').get(req.params.id);
     if (!material) {

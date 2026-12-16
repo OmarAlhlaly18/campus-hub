@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,15 @@ fun CoursesScreen(
             CampusHubTopBar(
                 title = if (state.userRole == "instructor") "Assigned Courses" else "My Courses"
             )
+        },
+        floatingActionButton = {
+            if (state.userRole == "student") {
+                ExtendedFloatingActionButton(
+                    onClick = { navController.navigate(Screen.RegisterCourses.route) },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Register Courses") }
+                )
+            }
         }
     ) { padding ->
         Column(

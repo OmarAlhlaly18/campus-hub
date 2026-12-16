@@ -18,7 +18,7 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BASE_URL", "\"http://192.168.100.21:3000/api/\"")
+        buildConfigField( type = "String", name = "BASE_URL", value = "\"${project.findProperty("BASE_URL") ?: "http://10.0.2.2:3000/api/"}\"")
     }
 
     buildTypes {

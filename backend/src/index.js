@@ -34,9 +34,8 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded files as static assets
-const uploadsDir = path.resolve(process.env.UPLOAD_DIR || './uploads');
-app.use('/uploads', express.static(uploadsDir));
+// Uploaded files are NOT served as static assets. They are only reachable
+// through GET /api/materials/download/:id, which checks the role and enrollment.
 
 // ---------------------------------------------------------------------------
 // Routes

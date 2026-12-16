@@ -192,8 +192,17 @@ router.post('/:id/rsvp', authenticateToken, (req, res) => {
 });
 
 // GET /api/events/:id/rsvps
+// GET /api/events/:id/rsvps
 router.get('/:id/rsvps', authenticateToken, (req, res) => {
   try {
+    const eventRow = db.prepare('SELECT id, organizer_id FROM events WHERE id = ?').get(req.params.id);
+    if (!eventRow) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
+    if (req.user.role !== 'admin' && eventRow.organizer_id !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the organizer or an admin can see the RSVP list' });
+    }
+
     const rsvps = db.prepare(`
       SELECT r.id, r.event_id, r.user_id, r.status, r.created_at, u.full_name
       FROM event_rsvps r

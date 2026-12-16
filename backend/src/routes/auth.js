@@ -5,10 +5,18 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const { db } = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const rateLimit = require('express-rate-limit');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) throw new Error('JWT_SECRET is missing in .env');
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION || '24h';
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many login attempts. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // POST /api/auth/register
 router.post(
@@ -21,6 +29,7 @@ router.post(
   ],
   async (req, res) => {
     try {
+      return res.status(403).json({ success: false, message: 'Registration is closed. Ask the admin to create your account.' });
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
         return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
@@ -96,6 +105,7 @@ router.post(
 // POST /api/auth/login
 router.post(
   '/login',
+  loginLimiter,
   [
     body('email').trim().isEmail().normalizeEmail().withMessage('Valid email is required'),
     body('password').notEmpty().withMessage('Password is required'),

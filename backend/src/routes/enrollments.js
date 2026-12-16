@@ -134,5 +134,122 @@ router.get('/course/:courseId', authenticateToken, authorizeRoles('admin', 'inst
     return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
+// ── Student self-registration ────────────────────────────────────────────────
 
+const MAX_CREDIT_HOURS = 18;
+
+// GET /api/enrollments/available
+router.get('/available', authenticateToken, (req, res) => {
+  try {
+    const enrolled = db.prepare(`
+      SELECT c.id, c.code, c.name, c.credit_hours
+      FROM enrollments e
+      JOIN courses c ON e.course_id = c.id
+      WHERE e.student_id = ? AND e.status = 'active'
+      ORDER BY c.code ASC
+    `).all(req.user.id);
+
+    const usedHours = enrolled.reduce((sum, c) => sum + (c.credit_hours || 0), 0);
+
+    const available = db.prepare(`
+      SELECT c.*, u.full_name AS instructor_name, f.name AS faculty_name,
+             (SELECT COUNT(*) FROM enrollments e2
+               WHERE e2.course_id = c.id AND e2.status = 'active') AS enrollment_count
+      FROM courses c
+      LEFT JOIN users u ON c.instructor_id = u.id
+      LEFT JOIN faculties f ON c.faculty_id = f.id
+      WHERE c.id NOT IN (
+        SELECT course_id FROM enrollments WHERE student_id = ? AND status = 'active'
+      )
+      ORDER BY c.code ASC
+    `).all(req.user.id);
+
+    const sections = db.prepare(`
+      SELECT s.*, u.full_name AS instructor_name,
+             (SELECT COUNT(*) FROM enrollments e3
+               WHERE e3.section_id = s.id AND e3.status = 'active') AS seats_taken
+      FROM course_sections s
+      LEFT JOIN users u ON s.instructor_id = u.id
+      ORDER BY s.course_id, s.group_code
+    `).all();
+
+    return res.json({
+      success: true,
+      data: { enrolled, available, sections, usedHours, maxHours: MAX_CREDIT_HOURS }
+    });
+  } catch (err) {
+    console.error('Error loading available courses:', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// POST /api/enrollments/self
+router.post('/self', authenticateToken, authorizeRoles('student'), (req, res) => {
+  try {
+    const { course_id, section_id } = req.body;
+    if (!course_id) {
+      return res.status(400).json({ success: false, message: 'course_id is required' });
+    }
+
+    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(course_id);
+    if (!course) {
+      return res.status(404).json({ success: false, message: 'Course not found' });
+    }
+
+    const already = db.prepare(
+      'SELECT id FROM enrollments WHERE student_id = ? AND course_id = ?'
+    ).get(req.user.id, course_id);
+    if (already) {
+      return res.status(409).json({ success: false, message: 'You are already registered for this course' });
+    }
+
+    const usedHours = db.prepare(`
+      SELECT COALESCE(SUM(c.credit_hours), 0) AS hours
+      FROM enrollments e JOIN courses c ON e.course_id = c.id
+      WHERE e.student_id = ? AND e.status = 'active'
+    `).get(req.user.id).hours;
+
+    if (usedHours + (course.credit_hours || 0) > MAX_CREDIT_HOURS) {
+      return res.status(400).json({
+        success: false,
+        message: 'Registering for ' + course.code + ' would exceed the ' + MAX_CREDIT_HOURS +
+          ' credit hour limit (you have ' + usedHours + ' now)'
+      });
+    }
+
+    if (section_id) {
+      const section = db.prepare(
+        'SELECT * FROM course_sections WHERE id = ? AND course_id = ?'
+      ).get(section_id, course_id);
+      if (!section) {
+        return res.status(400).json({ success: false, message: 'That section does not belong to this course' });
+      }
+      const taken = db.prepare(
+        "SELECT COUNT(*) AS c FROM enrollments WHERE section_id = ? AND status = 'active'"
+      ).get(section_id).c;
+      if (taken >= section.seats_total) {
+        return res.status(409).json({ success: false, message: 'Section ' + section.group_code + ' is full' });
+      }
+    }
+
+    const info = db.prepare(
+      'INSERT INTO enrollments (student_id, course_id, section_id, status) VALUES (?, ?, ?, ?)'
+    ).run(req.user.id, course_id, section_id || null, 'active');
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        id: info.lastInsertRowid,
+        student_id: req.user.id,
+        course_id: course_id,
+        status: 'active',
+        course_name: course.name,
+        course_code: course.code
+      }
+    });
+  } catch (err) {
+    console.error('Error registering for course:', err);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
 module.exports = router;

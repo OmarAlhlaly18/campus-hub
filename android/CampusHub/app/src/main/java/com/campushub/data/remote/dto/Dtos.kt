@@ -355,3 +355,64 @@ data class AdminStatsDto(
     val upcomingEvents: Int = 0,
     val totalMaterials: Int = 0
 )
+// ── Exams ─────────────────────────────────────
+
+@Serializable
+data class ExamDto(
+    val id: Int,
+    @SerialName("course_id") val courseId: Int,
+    val title: String,
+    @SerialName("exam_date") val examDate: String,
+    @SerialName("start_time") val startTime: String,
+    @SerialName("end_time") val endTime: String? = null,
+    val room: String? = null,
+    @SerialName("exam_type") val examType: String = "final",
+    @SerialName("course_name") val courseName: String? = null,
+    @SerialName("course_code") val courseCode: String? = null
+)
+
+@Serializable
+data class ExamsResponse(
+    val exams: List<ExamDto> = emptyList()
+)
+
+@Serializable
+data class CreateExamRequest(
+    @SerialName("course_id") val courseId: Int,
+    val title: String,
+    @SerialName("exam_date") val examDate: String,
+    @SerialName("start_time") val startTime: String,
+    @SerialName("end_time") val endTime: String? = null,
+    val room: String? = null,
+    @SerialName("exam_type") val examType: String = "final"
+)
+// ── Course registration ───────────────────────────────────────────────────────
+
+@Serializable
+data class AvailableCoursesResponse(
+    val enrolled: List<CourseDto> = emptyList(),
+    val available: List<CourseDto> = emptyList(),
+    val sections: List<SectionDto> = emptyList(),
+    val usedHours: Int = 0,
+    val maxHours: Int = 18
+)
+
+@Serializable
+data class SectionDto(
+    val id: Int,
+    @SerialName("course_id") val courseId: Int,
+    @SerialName("group_code") val groupCode: String,
+    @SerialName("day_of_week") val dayOfWeek: Int,
+    @SerialName("start_time") val startTime: String,
+    @SerialName("end_time") val endTime: String,
+    val room: String? = null,
+    @SerialName("seats_total") val seatsTotal: Int = 30,
+    @SerialName("seats_taken") val seatsTaken: Int = 0,
+    @SerialName("instructor_name") val instructorName: String? = null
+)
+
+@Serializable
+data class EnrollSelfRequest(
+    @SerialName("course_id") val courseId: Int,
+    @SerialName("section_id") val sectionId: Int? = null
+)

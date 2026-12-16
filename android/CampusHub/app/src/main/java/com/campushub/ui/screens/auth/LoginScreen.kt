@@ -112,9 +112,6 @@ fun LoginScreen(
             isLoading = state.isLoading
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-        TextButton(onClick = { navController.navigate(Screen.Register.route) }) {
-            Text("Don't have an account? Register")
-        }
+
     }
 }

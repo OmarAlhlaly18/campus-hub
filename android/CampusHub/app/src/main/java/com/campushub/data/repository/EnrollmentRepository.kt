@@ -15,4 +15,9 @@ class EnrollmentRepository(
 
     suspend fun deleteEnrollment(id: Int): Result<Unit> =
         safeUnitApiCall { api.deleteEnrollment(id) }
+    suspend fun getAvailableCourses(): Result<AvailableCoursesResponse> =
+        safeApiCall { api.getAvailableCourses() }
+
+    suspend fun enrollSelf(courseId: Int, sectionId: Int?): Result<EnrollmentDto> =
+        safeApiCall { api.enrollSelf(EnrollSelfRequest(courseId, sectionId)) }
 }

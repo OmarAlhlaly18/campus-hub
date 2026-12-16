@@ -2,6 +2,7 @@ package com.campushub.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.campushub.ui.screens.enrollments.RegisterCoursesScreen
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -9,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.campushub.ui.screens.admin.*
 import com.campushub.ui.screens.announcements.*
+import com.campushub.ui.screens.exams.ExamsScreen
 import com.campushub.ui.screens.auth.*
 import com.campushub.ui.screens.courses.*
 import com.campushub.ui.screens.events.*
@@ -68,6 +70,8 @@ fun NavGraph(
 
         composable(Screen.Grades.route) { GradesScreen(navController) }
         composable(Screen.GradeEntry.route) { GradeEntryScreen(navController) }
+        composable(Screen.Exams.route) { ExamsScreen(navController) }
+        composable(Screen.RegisterCourses.route) { RegisterCoursesScreen(navController) }
 
         composable(Screen.Events.route) { EventsScreen(navController) }
         composable(
