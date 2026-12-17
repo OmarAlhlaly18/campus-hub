@@ -37,7 +37,8 @@ data class AdminUsersUiState(
     val error: String? = null,
     val users: List<UserDto> = emptyList(),
     val roleFilter: String? = null,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val faculties: List<FacultyDto> = emptyList()
 )
 
 class AdminUsersViewModel : ViewModel() {
@@ -57,6 +58,16 @@ class AdminUsersViewModel : ViewModel() {
         load()
     }
 
+    init { loadFaculties() }
+
+    fun loadFaculties() {
+        viewModelScope.launch {
+            repo.getFaculties().onSuccess { resp ->
+                _uiState.update { it.copy(faculties = resp.faculties) }
+            }
+        }
+    }
+
     fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
@@ -68,9 +79,35 @@ class AdminUsersViewModel : ViewModel() {
         }
     }
 
-    fun createUser(fullName: String, email: String, password: String, role: String, studentId: String?) {
+    fun createUser(
+        fullName: String,
+        email: String,
+        password: String,
+        role: String,
+        studentId: String?,
+        facultyId: Int? = null,
+        departmentId: Int? = null
+    ) {
         viewModelScope.launch {
-            repo.createUser(CreateUserRequest(fullName, email, password, role, studentId?.takeIf { it.isNotBlank() }))
+            repo.createUser(
+                CreateUserRequest(
+                    fullName = fullName,
+                    email = email,
+                    password = password,
+                    role = role,
+                    studentId = studentId?.takeIf { it.isNotBlank() },
+                    facultyId = facultyId,
+                    departmentId = departmentId
+                )
+            )
+                .onSuccess { load() }
+                .onFailure { err -> _uiState.update { it.copy(error = err.message) } }
+        }
+    }
+
+    fun updateUserFaculty(id: Int, facultyId: Int?, departmentId: Int?) {
+        viewModelScope.launch {
+            repo.updateUser(id, UpdateUserRequest(facultyId = facultyId, departmentId = departmentId))
                 .onSuccess { load() }
                 .onFailure { err -> _uiState.update { it.copy(error = err.message) } }
         }

@@ -32,6 +32,15 @@ router.get('/', optionalAuth, (req, res) => {
       params.push(facultyId);
     }
 
+    // A student sees announcements for their own faculty plus university-wide ones.
+    if (req.user && req.user.role === 'student') {
+      const me = db.prepare('SELECT faculty_id FROM users WHERE id = ?').get(req.user.id);
+      if (me && me.faculty_id) {
+        conditions.push('(a.faculty_id = ? OR a.faculty_id IS NULL)');
+        params.push(me.faculty_id);
+      }
+    }
+
     if (search) {
       conditions.push('(a.title LIKE ? OR a.content LIKE ?)');
       const searchPattern = `%${search}%`;

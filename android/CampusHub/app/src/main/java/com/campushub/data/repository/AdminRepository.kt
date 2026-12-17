@@ -16,6 +16,8 @@ class AdminRepository(
         return safeApiCall { api.getAdminUsers(params) }
     }
 
+    suspend fun getFaculties(): Result<FacultiesResponse> = safeApiCall { api.getFaculties() }
+
     suspend fun createUser(request: CreateUserRequest): Result<UserDto> =
         safeApiCall { api.createUser(request) }
 

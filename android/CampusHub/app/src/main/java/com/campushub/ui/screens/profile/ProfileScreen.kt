@@ -89,6 +89,8 @@ fun ProfileScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             InfoRow(Icons.Filled.Email, "Email", user.email)
                             user.studentId?.let { InfoRow(Icons.Filled.Badge, "ID", it) }
+                            user.facultyName?.let { InfoRow(Icons.Filled.School, "Faculty", it) }
+                            user.departmentName?.let { InfoRow(Icons.Filled.Apartment, "Department", it) }
                             InfoRow(Icons.Filled.Phone, "Phone", user.phone ?: "Not provided")
                         }
                     }

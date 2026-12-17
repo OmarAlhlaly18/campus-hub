@@ -10,9 +10,14 @@ const { authorizeRoles } = require('../middleware/roleAuth');
 router.get('/me', authenticateToken, (req, res) => {
   try {
     const user = db.prepare(`
-      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url, u.created_at, u.updated_at
+      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url,
+             u.faculty_id, u.department_id,
+             f.name AS faculty_name, d.name AS department_name,
+             u.created_at, u.updated_at
       FROM users u
       JOIN roles r ON u.role_id = r.id
+      LEFT JOIN faculties f ON u.faculty_id = f.id
+      LEFT JOIN departments d ON u.department_id = d.id
       WHERE u.id = ?
     `).get(req.user.id);
 
@@ -69,9 +74,14 @@ router.put(
       );
 
       const updated = db.prepare(`
-        SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url, u.created_at, u.updated_at
+        SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url,
+               u.faculty_id, u.department_id,
+               f.name AS faculty_name, d.name AS department_name,
+               u.created_at, u.updated_at
         FROM users u
         JOIN roles r ON u.role_id = r.id
+        LEFT JOIN faculties f ON u.faculty_id = f.id
+        LEFT JOIN departments d ON u.department_id = d.id
         WHERE u.id = ?
       `).get(req.user.id);
 

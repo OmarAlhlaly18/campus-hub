@@ -19,6 +19,37 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
 /**
+ * Add columns that were introduced after a database file was created.
+ * `CREATE TABLE IF NOT EXISTS` does not alter an existing table, so older
+ * databases (including the one on the development machine) need this.
+ */
+function ensureColumns() {
+  const addColumnIfMissing = (table, column, definition) => {
+    let columns = [];
+    try {
+      columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    } catch (_) {
+      return;
+    }
+    if (columns.length && !columns.includes(column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      console.log(`Migration: added ${table}.${column}`);
+    }
+  };
+
+  addColumnIfMissing('users', 'faculty_id', 'INTEGER');
+  addColumnIfMissing('users', 'department_id', 'INTEGER');
+  addColumnIfMissing('enrollments', 'section_id', 'INTEGER');
+  try {
+    db.exec('CREATE INDEX IF NOT EXISTS idx_enrollments_section ON enrollments(section_id)');
+  } catch (_) {
+    /* table not created yet */
+  }
+  addColumnIfMissing('exams', 'end_time', 'TEXT');
+  addColumnIfMissing('exams', 'exam_type', "TEXT NOT NULL DEFAULT 'final'");
+}
+
+/**
  * Return the shared database instance.
  */
 function getDb() {
@@ -44,6 +75,9 @@ function initializeDatabase() {
   } else {
     console.warn('schema.sql not found – skipping schema initialisation.');
   }
+
+  // Bring an older database up to date: columns added after it was created.
+  ensureColumns();
 
   // Seed only when the database is empty (check users table)
   try {

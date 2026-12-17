@@ -24,6 +24,14 @@ router.get('/', optionalAuth, (req, res) => {
       conditions.push('c.faculty_id = ?');
       params.push(facultyId);
     }
+    // A student is scoped to their own faculty; staff see everything.
+    if (req.user && req.user.role === 'student') {
+      const me = db.prepare('SELECT faculty_id FROM users WHERE id = ?').get(req.user.id);
+      if (me && me.faculty_id) {
+        conditions.push('c.faculty_id = ?');
+        params.push(me.faculty_id);
+      }
+    }
     if (semester) {
       conditions.push('c.semester = ?');
       params.push(semester);

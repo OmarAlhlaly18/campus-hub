@@ -55,6 +55,10 @@ data class UserDto(
     @SerialName("student_id") val studentId: String? = null,
     val phone: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("faculty_id") val facultyId: Int? = null,
+    @SerialName("department_id") val departmentId: Int? = null,
+    @SerialName("faculty_name") val facultyName: String? = null,
+    @SerialName("department_name") val departmentName: String? = null,
     @SerialName("created_at") val createdAt: String? = null
 )
 
@@ -70,7 +74,9 @@ data class CreateUserRequest(
     val password: String,
     val role: String = "student",
     @SerialName("student_id") val studentId: String? = null,
-    val phone: String? = null
+    val phone: String? = null,
+    @SerialName("faculty_id") val facultyId: Int? = null,
+    @SerialName("department_id") val departmentId: Int? = null
 )
 
 @Serializable
@@ -79,7 +85,9 @@ data class UpdateUserRequest(
     val email: String? = null,
     val role: String? = null,
     @SerialName("student_id") val studentId: String? = null,
-    val phone: String? = null
+    val phone: String? = null,
+    @SerialName("faculty_id") val facultyId: Int? = null,
+    @SerialName("department_id") val departmentId: Int? = null
 )
 
 // ── Announcements ─────────────────────────────────────────────────────────────

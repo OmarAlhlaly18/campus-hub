@@ -60,9 +60,14 @@ router.get('/users', (req, res) => {
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const users = db.prepare(`
-      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url, u.created_at
+      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url,
+             u.faculty_id, u.department_id,
+             f.name AS faculty_name, d.name AS department_name,
+             u.created_at
       FROM users u
       JOIN roles r ON u.role_id = r.id
+      LEFT JOIN faculties f ON u.faculty_id = f.id
+      LEFT JOIN departments d ON u.department_id = d.id
       ${whereClause}
       ORDER BY u.created_at DESC
     `).all(...params);
@@ -77,7 +82,7 @@ router.get('/users', (req, res) => {
 // POST /api/admin/users
 router.post('/users', async (req, res) => {
   try {
-    const { email, password, full_name, role = 'student', student_id, phone } = req.body;
+    const { email, password, full_name, role = 'student', student_id, phone, faculty_id, department_id } = req.body;
     if (!email || !password || !full_name) {
       return res.status(400).json({ success: false, message: 'email, password, and full_name are required' });
     }
@@ -94,13 +99,27 @@ router.post('/users', async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const result = db.prepare(`
-      INSERT INTO users (email, password_hash, full_name, role_id, student_id, phone)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(email.trim().toLowerCase(), passwordHash, full_name.trim(), roleRow.id, student_id || null, phone || null);
+      INSERT INTO users (email, password_hash, full_name, role_id, student_id, phone, faculty_id, department_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      email.trim().toLowerCase(),
+      passwordHash,
+      full_name.trim(),
+      roleRow.id,
+      student_id || null,
+      phone || null,
+      faculty_id || null,
+      department_id || null
+    );
 
     const created = db.prepare(`
-      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url, u.created_at
-      FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = ?
+      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url,
+             u.faculty_id, u.department_id, f.name AS faculty_name, d.name AS department_name, u.created_at
+      FROM users u
+      JOIN roles r ON u.role_id = r.id
+      LEFT JOIN faculties f ON u.faculty_id = f.id
+      LEFT JOIN departments d ON u.department_id = d.id
+      WHERE u.id = ?
     `).get(result.lastInsertRowid);
 
     return res.status(201).json({ success: true, data: created });
@@ -122,7 +141,7 @@ router.put('/users/:id', (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    const { full_name, email, role, student_id, phone } = req.body;
+    const { full_name, email, role, student_id, phone, faculty_id, department_id } = req.body;
     let roleId = existing.role_id;
 
     if (role && role !== existing.role) {
@@ -138,7 +157,8 @@ router.put('/users/:id', (req, res) => {
 
     db.prepare(`
       UPDATE users
-      SET full_name = ?, email = ?, role_id = ?, student_id = ?, phone = ?, updated_at = datetime('now')
+      SET full_name = ?, email = ?, role_id = ?, student_id = ?, phone = ?,
+          faculty_id = ?, department_id = ?, updated_at = datetime('now')
       WHERE id = ?
     `).run(
       full_name ? full_name.trim() : existing.full_name,
@@ -146,12 +166,19 @@ router.put('/users/:id', (req, res) => {
       roleId,
       student_id !== undefined ? student_id : existing.student_id,
       phone !== undefined ? phone : existing.phone,
+      faculty_id !== undefined ? faculty_id : existing.faculty_id,
+      department_id !== undefined ? department_id : existing.department_id,
       targetId
     );
 
     const updated = db.prepare(`
-      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url, u.created_at
-      FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = ?
+      SELECT u.id, u.email, u.full_name, r.name AS role, u.student_id, u.phone, u.avatar_url,
+             u.faculty_id, u.department_id, f.name AS faculty_name, d.name AS department_name, u.created_at
+      FROM users u
+      JOIN roles r ON u.role_id = r.id
+      LEFT JOIN faculties f ON u.faculty_id = f.id
+      LEFT JOIN departments d ON u.department_id = d.id
+      WHERE u.id = ?
     `).get(targetId);
 
     return res.json({ success: true, data: updated });

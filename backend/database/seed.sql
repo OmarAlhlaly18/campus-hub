@@ -30,23 +30,23 @@ INSERT INTO departments (id, name, code, faculty_id, created_at) VALUES
 -- ============================================================
 -- Users
 -- Password hash is bcrypt of "password123"
--- $2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm
+-- $2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK
 -- ============================================================
 
 -- Admin (role_id = 3)
 INSERT INTO users (id, email, password_hash, full_name, role_id, student_id, phone, avatar_url, created_at, updated_at) VALUES
-    (1, 'admin@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'System Administrator', 3, NULL, '+1-555-100-0001', NULL, '2026-01-15 08:00:00', '2026-01-15 08:00:00');
+    (1, 'admin@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'System Administrator', 3, NULL, '+1-555-100-0001', NULL, '2026-01-15 08:00:00', '2026-01-15 08:00:00');
 
 -- Instructors (role_id = 2)
 INSERT INTO users (id, email, password_hash, full_name, role_id, student_id, phone, avatar_url, created_at, updated_at) VALUES
-    (2, 'dr.smith@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'Dr. Alice Smith', 2, NULL, '+1-555-200-0001', '/avatars/dr_smith.jpg', '2026-02-01 09:00:00', '2026-02-01 09:00:00'),
-    (3, 'dr.jones@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'Dr. Robert Jones', 2, NULL, '+1-555-200-0002', '/avatars/dr_jones.jpg', '2026-02-01 09:00:00', '2026-02-01 09:00:00');
+    (2, 'dr.smith@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'Dr. Alice Smith', 2, NULL, '+1-555-200-0001', '/avatars/dr_smith.jpg', '2026-02-01 09:00:00', '2026-02-01 09:00:00'),
+    (3, 'dr.jones@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'Dr. Robert Jones', 2, NULL, '+1-555-200-0002', '/avatars/dr_jones.jpg', '2026-02-01 09:00:00', '2026-02-01 09:00:00');
 
 -- Students (role_id = 1)
 INSERT INTO users (id, email, password_hash, full_name, role_id, student_id, phone, avatar_url, created_at, updated_at) VALUES
-    (4, 'john.doe@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'John Doe', 1, 'STU-2026-001', '+1-555-300-0001', NULL, '2026-08-20 10:00:00', '2026-08-20 10:00:00'),
-    (5, 'jane.smith@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'Jane Smith', 1, 'STU-2026-002', '+1-555-300-0002', '/avatars/jane_smith.jpg', '2026-08-20 10:00:00', '2026-08-20 10:00:00'),
-    (6, 'bob.wilson@campushub.edu', '$2b$10$8KzaNdKwh5MPkw3ESk3rQuYFzLV8kDR6IBRFQNPZ5DkFJHKbCQLXm', 'Bob Wilson', 1, 'STU-2026-003', '+1-555-300-0003', NULL, '2026-08-21 11:00:00', '2026-08-21 11:00:00');
+    (4, 'john.doe@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'John Doe', 1, 'STU-2026-001', '+1-555-300-0001', NULL, '2026-08-20 10:00:00', '2026-08-20 10:00:00'),
+    (5, 'jane.smith@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'Jane Smith', 1, 'STU-2026-002', '+1-555-300-0002', '/avatars/jane_smith.jpg', '2026-08-20 10:00:00', '2026-08-20 10:00:00'),
+    (6, 'bob.wilson@campushub.edu', '$2a$10$iKwPDw0ZgTs9UFjS3wd8POuc8vLv9cZhgkifEh44CzMLbXBo.fnqK', 'Bob Wilson', 1, 'STU-2026-003', '+1-555-300-0003', NULL, '2026-08-21 11:00:00', '2026-08-21 11:00:00');
 
 -- ============================================================
 -- Courses (Fall 2026 semester)
@@ -182,3 +182,11 @@ INSERT INTO notifications (user_id, title, message, type, reference_id, is_read,
     (6, 'Welcome to Campus Hub', 'Your account has been created successfully. Explore your courses and timetable!', 'info', NULL, 1, '2026-08-21 11:00:00'),
     (6, 'New Material Available', 'Lab 1 manual has been uploaded for Circuit Analysis (ENG201).', 'material', 6, 0, '2026-09-08 09:00:00'),
     (6, 'Lab Report Graded', 'Your Lab Report 1 for ENG201 has been graded: 38/40. Great work!', 'grade', 10, 0, '2026-09-30 15:00:00');
+
+-- ============================================================
+-- Faculty / department assignment for the demo accounts
+-- ============================================================
+UPDATE users SET faculty_id = 1, department_id = 1 WHERE email IN ('john.doe@campushub.edu', 'jane.smith@campushub.edu');
+UPDATE users SET faculty_id = 1, department_id = 2 WHERE email = 'dr.smith@campushub.edu';
+UPDATE users SET faculty_id = 2, department_id = 3 WHERE email = 'bob.wilson@campushub.edu';
+UPDATE users SET faculty_id = 2, department_id = 3 WHERE email = 'dr.jones@campushub.edu';

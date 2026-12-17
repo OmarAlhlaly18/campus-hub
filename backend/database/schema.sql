@@ -49,9 +49,13 @@ CREATE TABLE IF NOT EXISTS users (
     student_id    TEXT UNIQUE,
     phone         TEXT,
     avatar_url    TEXT,
+    faculty_id    INTEGER,
+    department_id INTEGER,
     created_at    TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
-    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT
+    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT,
+    FOREIGN KEY (faculty_id) REFERENCES faculties(id) ON DELETE SET NULL,
+    FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL
 );
 
 -- ============================================================
@@ -80,12 +84,34 @@ CREATE TABLE IF NOT EXISTS enrollments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     student_id  INTEGER NOT NULL,
     course_id   INTEGER NOT NULL,
+    section_id  INTEGER,
     status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'dropped', 'completed')),
     enrolled_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (student_id, course_id),
     FOREIGN KEY (student_id) REFERENCES users(id)   ON DELETE CASCADE,
     FOREIGN KEY (course_id)  REFERENCES courses(id)  ON DELETE CASCADE
 );
+
+-- ============================================================
+-- Table: course_sections (E1..E6 teaching groups for a course)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS course_sections (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id     INTEGER NOT NULL,
+    group_code    TEXT NOT NULL,
+    day_of_week   INTEGER NOT NULL DEFAULT 0,
+    start_time    TEXT NOT NULL,
+    end_time      TEXT NOT NULL,
+    room          TEXT,
+    instructor_id INTEGER,
+    seats_total   INTEGER NOT NULL DEFAULT 30,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (course_id, group_code),
+    FOREIGN KEY (course_id)     REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (instructor_id) REFERENCES users(id)   ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_course_sections_course ON course_sections(course_id);
 
 -- ============================================================
 -- Table: announcements

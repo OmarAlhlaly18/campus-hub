@@ -151,6 +151,10 @@ router.get('/available', authenticateToken, (req, res) => {
 
     const usedHours = enrolled.reduce((sum, c) => sum + (c.credit_hours || 0), 0);
 
+    const me = db.prepare('SELECT faculty_id FROM users WHERE id = ?').get(req.user.id);
+    const facultyClause = me && me.faculty_id ? ' AND c.faculty_id = ?' : '';
+    const availableParams = facultyClause ? [req.user.id, me.faculty_id] : [req.user.id];
+
     const available = db.prepare(`
       SELECT c.*, u.full_name AS instructor_name, f.name AS faculty_name,
              (SELECT COUNT(*) FROM enrollments e2
@@ -160,9 +164,9 @@ router.get('/available', authenticateToken, (req, res) => {
       LEFT JOIN faculties f ON c.faculty_id = f.id
       WHERE c.id NOT IN (
         SELECT course_id FROM enrollments WHERE student_id = ? AND status = 'active'
-      )
+      )${facultyClause}
       ORDER BY c.code ASC
-    `).all(req.user.id);
+    `).all(...availableParams);
 
     const sections = db.prepare(`
       SELECT s.*, u.full_name AS instructor_name,
